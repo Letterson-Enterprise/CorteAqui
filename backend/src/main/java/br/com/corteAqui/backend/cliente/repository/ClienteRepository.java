@@ -1,0 +1,15 @@
+package br.com.corteAqui.backend.cliente.repository;
+
+import br.com.corteAqui.backend.cliente.model.Cliente;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.stereotype.Repository;
+
+import java.util.Optional;
+
+@Repository
+public interface ClienteRepository extends JpaRepository<Cliente, Long> {
+    @Query("SELECT c FROM Cliente c JOIN Usuario u ON c.usuario.id = u.id WHERE c.usuario.id = ?1")
+    Optional<Cliente> encontrarClientePeloUsuario(Long id);
+}
+
