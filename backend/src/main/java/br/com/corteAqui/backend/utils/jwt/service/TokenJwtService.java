@@ -1,6 +1,6 @@
 package br.com.corteAqui.backend.utils.jwt.service;
 
-import br.com.corteAqui.backend.usuario.model.Usuario;
+import br.com.corteAqui.backend.domains.usuario.model.Usuario;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.exceptions.JWTCreationException;

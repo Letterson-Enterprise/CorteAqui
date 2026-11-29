@@ -1,6 +1,6 @@
 package br.com.corteAqui.backend.components;
 
-import br.com.corteAqui.backend.usuario.repository.UsuarioRepository;
+import br.com.corteAqui.backend.domains.usuario.repository.UsuarioRepository;
 import br.com.corteAqui.backend.utils.jwt.service.TokenJwtService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

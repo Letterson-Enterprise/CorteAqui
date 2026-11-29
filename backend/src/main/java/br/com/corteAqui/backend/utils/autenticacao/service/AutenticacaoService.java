@@ -1,7 +1,7 @@
 package br.com.corteAqui.backend.utils.autenticacao.service;
 
 import br.com.corteAqui.backend.exceptions.ExcecaoCamposInvalidos;
-import br.com.corteAqui.backend.usuario.repository.UsuarioRepository;
+import br.com.corteAqui.backend.domains.usuario.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;

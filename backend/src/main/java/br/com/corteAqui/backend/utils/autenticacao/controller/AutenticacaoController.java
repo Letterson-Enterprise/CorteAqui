@@ -2,7 +2,7 @@ package br.com.corteAqui.backend.utils.autenticacao.controller;
 
 import br.com.corteAqui.backend.utils.autenticacao.dto.LoginRequestDTO;
 import br.com.corteAqui.backend.utils.jwt.dto.TokenJwtResponseDTO;
-import br.com.corteAqui.backend.usuario.model.Usuario;
+import br.com.corteAqui.backend.domains.usuario.model.Usuario;
 import br.com.corteAqui.backend.utils.autenticacao.service.AutenticacaoService;
 import br.com.corteAqui.backend.utils.jwt.service.TokenJwtService;
 import io.swagger.v3.oas.annotations.Operation;
