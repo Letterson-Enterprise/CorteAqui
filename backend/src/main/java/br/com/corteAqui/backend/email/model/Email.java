@@ -5,7 +5,7 @@ import jakarta.persistence.*;
 import lombok.Data;
 
 @Entity
-@Table(name = "tb_emails")
+@Table(name = "tb_emails", schema = "comum")
 @Data
 public class Email {
     @Id

@@ -11,7 +11,7 @@ import java.time.LocalTime;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
-@Table(name = "tb_horarios")
+@Table(name = "tb_horarios", schema = "gerencia")
 @Data
 public class Horario {
     @Id

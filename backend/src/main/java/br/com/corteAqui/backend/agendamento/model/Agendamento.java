@@ -8,7 +8,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "tb_agendamentos")
+@Table(name = "tb_agendamentos", schema = "gerencia")
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter

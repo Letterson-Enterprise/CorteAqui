@@ -13,7 +13,7 @@ import java.util.Collection;
 import java.util.List;
 
 @Entity
-@Table(name = "tb_usuarios")
+@Table(name = "tb_usuarios", schema = "comum")
 @Getter
 @Setter
 @AllArgsConstructor

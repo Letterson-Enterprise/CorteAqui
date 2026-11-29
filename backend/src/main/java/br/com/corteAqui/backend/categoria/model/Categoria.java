@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "tb_categorias")
+@Table(name = "tb_categorias", schema = "gerencia")
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter

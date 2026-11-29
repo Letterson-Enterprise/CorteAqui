@@ -6,7 +6,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 @Entity
-@Table(name = "tb_servicos")
+@Table(name = "tb_servicos", schema = "gerencia")
 @Getter
 @Setter
 @AllArgsConstructor

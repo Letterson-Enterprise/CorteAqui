@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "tb_barbeiros")
+@Table(name = "tb_barbeiros", schema = "comum")
 @AllArgsConstructor
 @NoArgsConstructor
 @Getter

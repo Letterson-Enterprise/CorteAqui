@@ -24,7 +24,7 @@ public class ExcecaoGlobal {
     public ResponseEntity<Map<String, String>> recursoNaoEncontrado(RecursoNaoEncontradoExcecao excecao) {
         Map<String, String> corpo = new HashMap<>();
         corpo.put(excecao.getMensagem(), excecao.getTipo());
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(corpo);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).body(corpo);
     }
 
     @ExceptionHandler(ExecaoInformacoesDuplicadas.class)
@@ -38,7 +38,7 @@ public class ExcecaoGlobal {
     public ResponseEntity<Map<String, String>> listaVazia(ExcecaoListaVazia excecao) {
         Map<String, String> corpo = new HashMap<>();
         corpo.put(excecao.getMensagem(), excecao.getTipo());
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(corpo);
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).body(corpo);
     }
 
     @ExceptionHandler(ExececaoNumerosInvalidos.class)

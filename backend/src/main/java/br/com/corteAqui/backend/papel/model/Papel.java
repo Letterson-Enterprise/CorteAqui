@@ -6,7 +6,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.security.core.GrantedAuthority;
 
 @Entity
-@Table(name = "tb_papeis")
+@Table(name = "tb_papeis", schema = "comum")
 @Data
 public class Papel implements GrantedAuthority {
 
