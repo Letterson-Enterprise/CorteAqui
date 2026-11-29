@@ -1,7 +1,3 @@
-CREATE SCHEMA IF NOT EXISTS comum;
-CREATE SCHEMA IF NOT EXISTS gerencia;
-CREATE SCHEMA IF NOT EXISTS confirmacao;
-
 INSERT INTO comum.tb_papeis (descricao_papel) values ('CLIENTE');
 INSERT INTO comum.tb_papeis (descricao_papel) values ('BARBEIRO');
 INSERT INTO comum.tb_papeis (descricao_papel) values ('ADMIN');
