@@ -31,9 +31,8 @@ public class TokenConfirmacaoService {
         return RandomStringUtils.secure().nextAlphanumeric(6);
     }
 
-
     /**
-     * Metodo utilizado para persistir o token de confirmação
+     * Método utilizado para persistir o token de confirmação
      * gerado para o base de dados.
      * @Autor: Jefferson Matheus
      * @Params: usuarioId, id do usuário que será usado gravar na base de dados.
@@ -52,5 +51,16 @@ public class TokenConfirmacaoService {
         } catch (Exception e) {
             throw new ErroExcecao("Erro interno do servidor ao persistir o token: " + e.getMessage(), "ERROR: Erro interno do servidor.");
         }
+    }
+
+    /**
+     * Método utilizado para o barbeiro confirmar o token
+     * e, consequentemente, o comparecimento do cliente.
+     * @Autor: Letícia Geovana
+     * @Params: usuarioId, id do usuário que será usado gravar na base de dados.
+     * @Return: void
+     **/
+    public String confirmarTokenComBarbeiro() throws ErroExcecao {
+
     }
 }
