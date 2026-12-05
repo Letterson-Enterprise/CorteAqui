@@ -20,7 +20,7 @@ public class TokenJwtService {
             Algorithm algoritimo = Algorithm.HMAC256(palavraSecreta);
             String tokenJWT = JWT.create()
                     .withIssuer("CorteAqui-Backend")
-                    .withSubject(usuario.getNomeUsuario())
+                    .withSubject(String.valueOf(usuario.getId()))
                     .withExpiresAt(Instant.now().plusSeconds(1000))
                     .sign(algoritimo);
 
