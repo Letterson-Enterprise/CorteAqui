@@ -2,6 +2,8 @@ package br.com.corteAqui.backend.domains.cliente.services;
 
 import br.com.corteAqui.backend.domains.cliente.dto.request.ClienteRequestAtualizacaoDTO;
 import br.com.corteAqui.backend.domains.cliente.dto.request.ClienteRequestDTO;
+import br.com.corteAqui.backend.exceptions.ErroExcecao;
+import br.com.corteAqui.backend.exceptions.ExcecaoUsuarioInativo;
 import br.com.corteAqui.backend.exceptions.RecursoNaoEncontradoExcecao;
 import br.com.corteAqui.backend.domains.cliente.model.Cliente;
 import br.com.corteAqui.backend.domains.usuario.model.Usuario;
@@ -21,25 +23,53 @@ public class ClienteService {
     private ClienteRepository clienteRepository;
 
 
-    public void cadastrarCliente(ClienteRequestDTO cliente) {
-        Usuario novoUsuarioCliente = usuarioService.cadastrarUsuario(cliente.nomeUsuario(), cliente.senha(), cliente.email(), Long.valueOf(1));
-
+    /**
+     * @Author: Jefferson Matheus
+     * @Description: Esse metodo é utilizado para cadastrar/consolidar um usuário.
+     * Esse metodo no fluxo servirá para o usuário que for cliente completar suas informações
+     * no sistema. O metodo irá receber dois parâmetros o corpo da requisição e o id do usuário logado no momento.
+     * @param cliente
+     * @param idUsuarioLogado
+     */
+    @Transactional
+    public void cadastrarCliente(ClienteRequestDTO cliente, Long idUsuarioLogado) {
         Cliente novoCliente = new Cliente();
+        Usuario usuarioCliente = usuarioService.buscarUsarioPorId(idUsuarioLogado);
         novoCliente.setNome(cliente.nome());
         novoCliente.setSobreNome(cliente.sobreNome());
-        novoCliente.setUsuario(novoUsuarioCliente);
-        clienteRepository.save(novoCliente);
+        novoCliente.setUsuario(usuarioCliente);
+
+        if(!usuarioCliente.isAtivo()) {
+            throw new ExcecaoUsuarioInativo("Usuário não completou a confirmação", "ERROR: Usuário não está ativo");
+        }
+
+        try {
+            clienteRepository.save(novoCliente);
+        } catch (RuntimeException e) {
+            throw new ErroExcecao("Erro durante execução: ", e.getMessage());
+        }
+
     }
 
     @Transactional
     public void atualizarCliente(Long id, ClienteRequestAtualizacaoDTO cliente) {
-        Cliente clienteExistente = clienteRepository.findById(id)
-                .orElseThrow(() -> new RecursoNaoEncontradoExcecao("Cliente não encontrado no sistema.", "ERROR: Recurso não encontrado."));
+        Usuario usuarioCliente = usuarioService.buscarUsarioPorId(id);
+
+        if(!usuarioCliente.isAtivo()) {
+            throw new ExcecaoUsuarioInativo("Usuário " + usuarioCliente.getNomeUsuario() + " Não" +
+                    " completou a verificação por e-mail!", "ERROR: Usuário inativo");
+        }
+
+        Cliente clienteExistente = buscarClientePorUsuarioLogado(id);
 
         clienteExistente.setNome(cliente.nome());
         clienteExistente.setSobreNome(cliente.sobreNome());
+        try {
+            clienteRepository.save(clienteExistente);
+        } catch (RuntimeException e) {
+            throw new ErroExcecao("Erro durante a execução: ", e.getMessage());
+        }
 
-        clienteRepository.save(clienteExistente);
     }
 
     public Cliente buscarClientePorUsuarioLogado(Long id) {
