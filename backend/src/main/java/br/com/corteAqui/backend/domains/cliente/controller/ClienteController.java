@@ -2,10 +2,8 @@ package br.com.corteAqui.backend.domains.cliente.controller;
 
 import br.com.corteAqui.backend.domains.cliente.dto.request.ClienteRequestAtualizacaoDTO;
 import br.com.corteAqui.backend.domains.cliente.dto.request.ClienteRequestDTO;
-import br.com.corteAqui.backend.domains.usuario.dto.request.UsuarioRequestAtualizacaoDTO;
 import br.com.corteAqui.backend.domains.usuario.model.Usuario;
 import br.com.corteAqui.backend.domains.cliente.services.ClienteService;
-import br.com.corteAqui.backend.domains.usuario.services.UsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -35,16 +33,13 @@ public class ClienteController {
     @Autowired
     private ClienteService clienteService;
 
-    @Autowired
-    private UsuarioService usuarioService;
-
     @PostMapping
     @Operation(summary = "Cadastrar clientes", description = "Cadastra-se um novo cliente que não esteja salvo no sistema.")
     @ApiResponse(responseCode = "201")
-    public ResponseEntity<String> cadastrarCliente(@RequestBody @Valid ClienteRequestDTO corpoCliente) {
-        clienteService.cadastrarCliente(corpoCliente);
+    public ResponseEntity<String> cadastrarCliente(@RequestBody @Valid ClienteRequestDTO corpoCliente, @AuthenticationPrincipal Usuario usuarioLogado) {
+        clienteService.cadastrarCliente(corpoCliente, usuarioLogado.getId());
 
-        return ResponseEntity.status(HttpStatus.CREATED).body("Usuário cadastrado com sucesso.");
+        return ResponseEntity.status(HttpStatus.CREATED).body("Cliente cadastrado com sucesso.");
     }
 
     @PutMapping("/editar/informacoes/cliente")
@@ -56,14 +51,6 @@ public class ClienteController {
         return ResponseEntity.ok("Cliente atualizado com sucesso.");
     }
 
-    @PutMapping("/editar/informacoes/usuario")
-    @SecurityRequirement(name = "bearer")
-    @Operation(summary = "Atualizar usuário", description = "Atualiza-se as informações do usuário da sessão atual autenticada.")
-    @ApiResponse(responseCode = "200")
-    public ResponseEntity<String> editarInformacoesUsuario(@AuthenticationPrincipal Usuario usuario, @RequestBody @Valid UsuarioRequestAtualizacaoDTO corpoUsuario) {
-        usuarioService.atualizarUsuario(usuario.getId(), corpoUsuario.nomeUsuario());
-        return ResponseEntity.ok("Usuário atualizado com sucesso.");
-    }
     @GetMapping("/barbeiros/{barbeiroId}/horarios-disponiveis")
     public ResponseEntity<List<HorarioResponseDTO>> listarHorariosDisponiveis(
         @PathVariable Long barbeiroId) {
