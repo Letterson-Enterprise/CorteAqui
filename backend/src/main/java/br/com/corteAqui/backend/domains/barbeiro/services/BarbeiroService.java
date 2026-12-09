@@ -2,6 +2,7 @@ package br.com.corteAqui.backend.domains.barbeiro.services;
 
 import br.com.corteAqui.backend.domains.barbeiro.dto.request.BarbeiroRequestDTO;
 import br.com.corteAqui.backend.domains.barbeiro.dto.response.BarbeiroResponseDTO;
+import br.com.corteAqui.backend.domains.usuario.dto.request.UsuarioRequestDTO;
 import br.com.corteAqui.backend.exceptions.RecursoNaoEncontradoExcecao;
 import br.com.corteAqui.backend.domains.barbeiro.model.Barbeiro;
 import br.com.corteAqui.backend.domains.usuario.model.Usuario;
@@ -20,7 +21,7 @@ public class BarbeiroService {
     private UsuarioService usuarioService;
 
     public void cadastrarBarbeiro(BarbeiroRequestDTO barbeiro) {
-        Usuario novoUsuarioBarbeiro = usuarioService.cadastrarUsuario(barbeiro.nomeUsuario(), barbeiro.senha(), barbeiro.email(), Long.valueOf(2));
+        Usuario novoUsuarioBarbeiro = usuarioService.registrarUsuario(barbeiro);
 
         Barbeiro novobarbeiro = new Barbeiro();
         novobarbeiro.setNome(barbeiro.nome());

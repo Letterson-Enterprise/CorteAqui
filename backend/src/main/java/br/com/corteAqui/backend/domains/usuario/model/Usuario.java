@@ -36,6 +36,9 @@ public class Usuario implements UserDetails {
     @JoinColumn(name = "idPapel", nullable = false)
     private Papel papel;
 
+    @Column(nullable = false)
+    private boolean ativo;
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(papel);

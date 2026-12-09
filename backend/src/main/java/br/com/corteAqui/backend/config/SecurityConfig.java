@@ -49,6 +49,7 @@ public class SecurityConfig {
                                 .requestMatchers("/servicos/**").hasAuthority("BARBEIRO")
                                 .requestMatchers("/horarios/**").hasAuthority("BARBEIRO")
                                 .requestMatchers("/agendamentos/**").hasAuthority("CLIENTE")
+                                .requestMatchers("/api-corteAqui/v1/usuarios").permitAll()
                                 .requestMatchers("/h2-console/**").permitAll()
                                 .requestMatchers("/swagger-ui/**","/swagger-ui.html","/v3/api-docs/**").permitAll()
                                 .anyRequest().authenticated()

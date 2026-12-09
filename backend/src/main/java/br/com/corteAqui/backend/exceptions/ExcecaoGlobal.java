@@ -3,6 +3,7 @@ package br.com.corteAqui.backend.exceptions;
 import com.auth0.jwt.exceptions.TokenExpiredException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -76,5 +77,19 @@ public class ExcecaoGlobal {
         Map<String, String> corpo = new HashMap<>();
         corpo.put(excecao.getMensagem(), excecao.getTipo());
         return ResponseEntity.internalServerError().body(corpo);
+    }
+
+    @ExceptionHandler(BadCredentialsException.class)
+    public ResponseEntity<Map<String, String>> erroCredenciaisInvalidas(BadCredentialsException excecao) {
+        Map<String, String> corpo = new HashMap<>();
+        corpo.put(excecao.getMessage(), "ERROR: Credenciais invalidas");
+        return ResponseEntity.badRequest().body(corpo);
+    }
+
+    @ExceptionHandler(ExcecaoUsuarioInativo.class)
+    public ResponseEntity<Map<String, String>> erroUsuarioInativo(ExcecaoUsuarioInativo excecao) {
+        Map<String,String> corpo = new HashMap<>();
+        corpo.put(excecao.getMensagem(), excecao.getTipo());
+        return ResponseEntity.badRequest().body(corpo);
     }
 }
