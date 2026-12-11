@@ -32,12 +32,4 @@ public class BarbeiroController {
         barbeiroService.cadastrarBarbeiro(corpoNovoBarbeiro);
         return ResponseEntity.status(HttpStatus.CREATED).body("Usuário Criado com sucesso");
     }
-
-    @PostMapping
-    @Operation()
-    @ApiResponse(responseCode = "200")
-    public ResponseEntity<String> confirmarCliente(@RequestBody BarbeiroRequestDTO corpoNovoBarbeiro) {
-        tokenConfirmacaoService.confirmarTokenComBarbeiro();
-        return ResponseEntity.status(HttpStatus.OK).body("Token confirmado.");
-    }
 }
