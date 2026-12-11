@@ -1,7 +1,8 @@
 package br.com.corteAqui.backend.components;
 
-import br.com.corteAqui.backend.repositories.UsuarioRepository;
-import br.com.corteAqui.backend.services.TokenJwtService;
+import br.com.corteAqui.backend.domains.usuario.repository.UsuarioRepository;
+import br.com.corteAqui.backend.exceptions.RecursoNaoEncontradoExcecao;
+import br.com.corteAqui.backend.utils.jwt.service.TokenJwtService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,8 +31,8 @@ public class FiltroJwt extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
         String token = recuperarToken(request);
         if(token != null) {
-            String nomeUsuario = tokenJwtService.validarToken(token);
-            UserDetails usuario = usuarioRepository.findByNomeUsuario(nomeUsuario).orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado"));
+            String idUsuarioLogado = tokenJwtService.validarToken(token);
+            UserDetails usuario = usuarioRepository.findById(Long.valueOf(idUsuarioLogado)).orElseThrow(() -> new RecursoNaoEncontradoExcecao("Usuário não encontrado", "ERROR: Recurso não encontrado"));
             Authentication autenticacao = new UsernamePasswordAuthenticationToken(usuario, null, usuario.getAuthorities());
             SecurityContextHolder.getContext().setAuthentication(autenticacao);
         }
