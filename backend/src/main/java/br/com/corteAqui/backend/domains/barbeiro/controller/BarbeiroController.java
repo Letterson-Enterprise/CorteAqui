@@ -22,9 +22,6 @@ public class BarbeiroController {
     @Autowired
     private BarbeiroService barbeiroService;
 
-    @Autowired
-    private TokenConfirmacaoService tokenConfirmacaoService;
-
     @PostMapping
     @Operation(summary = "Cadastrar barbeiro", description = "Cadastra-se um novo barbeiro que não esteja salvo no sistema.")
     @ApiResponse(responseCode = "201")
