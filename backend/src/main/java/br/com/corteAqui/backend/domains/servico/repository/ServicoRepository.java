@@ -12,6 +12,7 @@ import java.util.Optional;
 @Repository
 public interface ServicoRepository extends JpaRepository<Servicos, Long> {
     boolean existsByNomeServico(String nomeServico);
+    Optional<Servicos> findByNomeServico(String nomeServico);
 
     @Query("select s from Servicos s where s.id not in (?2) and s.nomeServico = ?1")
     Servicos verificarSeNomeExisteEmOutraLinha(String nomeServico, Long id);
