@@ -1,6 +1,5 @@
 package br.com.corteAqui.backend.domains.token.model;
 
-import br.com.corteAqui.backend.domains.cliente.model.Cliente;
 import br.com.corteAqui.backend.domains.usuario.model.Usuario;
 import jakarta.persistence.*;
 import lombok.*;
@@ -24,5 +23,5 @@ public class Token {
     private Usuario usuario;
 
     @Column(nullable = false)
-    boolean ativo;
+    private boolean ativo;
 }
