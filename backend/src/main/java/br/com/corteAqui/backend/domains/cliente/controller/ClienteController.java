@@ -18,6 +18,8 @@ import br.com.corteAqui.backend.domains.horario.dto.response.HorarioResponseDTO;
 import br.com.corteAqui.backend.domains.horario.services.HorarioService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import br.com.corteAqui.backend.domains.servico.dto.response.ServicoResponseDTO;
+import br.com.corteAqui.backend.domains.servico.services.ServicosService;
 
 import java.util.List;
 
@@ -32,6 +34,9 @@ public class ClienteController {
 
     @Autowired
     private ClienteService clienteService;
+
+    @Autowired
+    private ServicosService servicosService;
 
     @PostMapping
     @Operation(summary = "Cadastrar clientes", description = "Cadastra-se um novo cliente que não esteja salvo no sistema.")
@@ -56,5 +61,14 @@ public class ClienteController {
         @PathVariable Long barbeiroId) {
 
     return ResponseEntity.ok(horarioService.listarDisponiveis(barbeiroId));
+    }
+    @GetMapping("/barbeiros/{barbeiroId}/servicos")
+    @SecurityRequirement(name = "bearer")
+    @Operation(summary = "Listar serviços oferecidos por um barbeiro")
+    @ApiResponse(responseCode = "200")
+    @ApiResponse(responseCode = "404", description = "Barbeiro não encontrado")
+    public ResponseEntity<List<ServicoResponseDTO>> listarServicosDoBarbeiro(
+        @PathVariable Long barbeiroId) {
+    return ResponseEntity.ok(servicosService.listarServicosPorBarbeiro(barbeiroId));
     }
 }
