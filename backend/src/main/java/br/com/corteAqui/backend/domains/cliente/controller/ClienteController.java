@@ -2,10 +2,13 @@ package br.com.corteAqui.backend.domains.cliente.controller;
 
 import br.com.corteAqui.backend.domains.cliente.dto.request.ClienteRequestAtualizacaoDTO;
 import br.com.corteAqui.backend.domains.cliente.dto.request.ClienteRequestDTO;
+import br.com.corteAqui.backend.domains.cliente.dto.request.ConfirmacaoTokenRequestDTO;
 import br.com.corteAqui.backend.domains.usuario.model.Usuario;
 import br.com.corteAqui.backend.domains.cliente.services.ClienteService;
+import br.com.corteAqui.backend.domains.token.services.TokenConfirmacaoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -38,13 +41,33 @@ public class ClienteController {
     @Autowired
     private ServicosService servicosService;
 
+    @Autowired
+    private TokenConfirmacaoService tokenConfirmacaoService;
+
     @PostMapping
     @Operation(summary = "Cadastrar clientes", description = "Cadastra-se um novo cliente que não esteja salvo no sistema.")
     @ApiResponse(responseCode = "201")
-    public ResponseEntity<String> cadastrarCliente(@RequestBody @Valid ClienteRequestDTO corpoCliente, @AuthenticationPrincipal Usuario usuarioLogado) {
+    public ResponseEntity<String> cadastrarCliente(
+            @RequestBody @Valid ClienteRequestDTO corpoCliente,
+            @AuthenticationPrincipal Usuario usuarioLogado
+    ) {
         clienteService.cadastrarCliente(corpoCliente, usuarioLogado.getId());
-
         return ResponseEntity.status(HttpStatus.CREATED).body("Cliente cadastrado com sucesso.");
+    }
+
+    @PostMapping("/confirmacao")
+    @Operation(
+            summary = "Confirmar conta do cliente",
+            description = "Confirma a conta do cliente por meio do token enviado ao e-mail cadastrado."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Conta confirmada com sucesso."),
+            @ApiResponse(responseCode = "400", description = "Token inválido ou não encontrado."),
+            @ApiResponse(responseCode = "409", description = "Token já utilizado ou conta já confirmada.")
+    })
+    public ResponseEntity<String> confirmarContaCliente(@RequestBody @Valid ConfirmacaoTokenRequestDTO corpoRequisicao) {
+        String mensagem = tokenConfirmacaoService.confirmarContaCliente(corpoRequisicao.token());
+        return ResponseEntity.ok(mensagem);
     }
 
     @PutMapping("/editar/informacoes/cliente")
@@ -57,18 +80,18 @@ public class ClienteController {
     }
 
     @GetMapping("/barbeiros/{barbeiroId}/horarios-disponiveis")
-    public ResponseEntity<List<HorarioResponseDTO>> listarHorariosDisponiveis(
-        @PathVariable Long barbeiroId) {
-
-    return ResponseEntity.ok(horarioService.listarDisponiveis(barbeiroId));
+    public ResponseEntity<List<HorarioResponseDTO>> listarHorariosDisponiveis(@PathVariable Long barbeiroId) {
+        return ResponseEntity.ok(horarioService.listarDisponiveis(barbeiroId));
     }
+
     @GetMapping("/barbeiros/{barbeiroId}/servicos")
     @SecurityRequirement(name = "bearer")
     @Operation(summary = "Listar serviços oferecidos por um barbeiro")
-    @ApiResponse(responseCode = "200")
-    @ApiResponse(responseCode = "404", description = "Barbeiro não encontrado")
-    public ResponseEntity<List<ServicoResponseDTO>> listarServicosDoBarbeiro(
-        @PathVariable Long barbeiroId) {
-    return ResponseEntity.ok(servicosService.listarServicosPorBarbeiro(barbeiroId));
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200"),
+            @ApiResponse(responseCode = "404", description = "Barbeiro não encontrado")
+    })
+    public ResponseEntity<List<ServicoResponseDTO>> listarServicosDoBarbeiro(@PathVariable Long barbeiroId) {
+        return ResponseEntity.ok(servicosService.listarServicosPorBarbeiro(barbeiroId));
     }
 }
