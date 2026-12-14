@@ -25,4 +25,8 @@ public interface ServicoRepository extends JpaRepository<Servicos, Long> {
     @Modifying
     @Query("delete from Servicos s where s.id = ?1")
     void deletarServicoPorId(Long id);
+
+    List<Servicos> findByBarbeiroIdOrderByNomeServicoAscIdAsc(Long barbeiroId);
+
+
 }
