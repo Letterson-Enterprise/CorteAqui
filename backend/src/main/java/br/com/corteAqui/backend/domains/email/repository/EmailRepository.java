@@ -13,4 +13,5 @@ public interface EmailRepository extends JpaRepository<Email, Long> {
 
     @Query("SELECT e FROM Email e WHERE e.usuario.id = ?1 and e.statusAtivo = true")
     Optional<Email> encontrarEmailPorUsuario(Long id);
+    Optional<Email> findByEmail(String email);
 }

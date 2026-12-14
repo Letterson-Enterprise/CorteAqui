@@ -172,6 +172,129 @@ ng serve
 
 O endereço local de acesso à interface será informado quando a aplicação estiver configurada.
 
+## 🌱 Inicialização de Dados (Seed)
+
+O back-end possui um mecanismo de inicialização automática de dados para facilitar os testes e a utilização dos principais cenários do sistema.
+
+O seed é executado durante a inicialização da aplicação, quando habilitado nos perfis `dev` ou `test`.
+
+### Ativação do seed
+
+Por padrão, o seed permanece desativado. Para habilitá-lo, é necessário configurar as seguintes variáveis de ambiente:
+
+| Variável | Finalidade |
+|---|---|
+| `SEED_ENABLED` | Habilita a execução do seed. |
+| `SEED_CLIENTE_PASSWORD` | Senha do cliente inicial. |
+| `SEED_ADMIN_PASSWORD` | Senha do administrador inicial. |
+| `SEED_BARBEIRO01_PASSWORD` | Senha do primeiro barbeiro. |
+| `SEED_BARBEIRO02_PASSWORD` | Senha do segundo barbeiro. |
+
+### Executando no Windows (PowerShell)
+
+A partir da raiz do projeto, execute:
+
+```powershell
+cd backend
+
+$env:APP_PROFILE = "test"
+$env:SEED_ENABLED = "true"
+$env:SEED_CLIENTE_PASSWORD = "ClienteSeed@123"
+$env:SEED_ADMIN_PASSWORD = "AdminSeed@123"
+$env:SEED_BARBEIRO01_PASSWORD = "Barbeiro01@123"
+$env:SEED_BARBEIRO02_PASSWORD = "Barbeiro02@123"
+
+.\mvnw.cmd spring-boot:run
+```
+
+As senhas apresentadas são exemplos destinados exclusivamente ao ambiente local de testes.
+
+O perfil `test` utiliza o banco de dados H2 em memória. O perfil `dev` utiliza PostgreSQL e deve ser configurado conforme a documentação do banco de dados.
+
+**Atenção:** o perfil `dev` utiliza a configuração `ddl-auto=create-drop`, que pode recriar a estrutura do banco de dados. Não utilize essa configuração em bancos que contenham informações importantes.
+
+### Usuários criados
+
+| Usuário | Papel | E-mail |
+|---|---|---|
+| `cliente.seed` | CLIENTE | cliente.seed@teste.com |
+| `admin.seed` | ADMIN | admin.seed@teste.com |
+| `barbeiro01.seed` | BARBEIRO | pedro.seed@teste.com |
+| `barbeiro02.seed` | BARBEIRO | lucas.seed@teste.com |
+
+As senhas são armazenadas utilizando o mecanismo de criptografia BCrypt adotado pelo projeto.
+
+### Serviços cadastrados
+
+| Serviço | Barbeiro | Categoria | Preço |
+|---|---|---|---:|
+| Corte masculino | Pedro Almeida | Cabelo | R$ 35,00 |
+| Barba tradicional | Pedro Almeida | Barba | R$ 25,00 |
+| Corte degradê | Lucas Santos | Cabelo | R$ 45,00 |
+| Design de sobrancelha | Lucas Santos | Sobrancelha | R$ 15,00 |
+
+### Horários iniciais
+
+São cadastrados três horários de atendimento com status `DISPONIVEL`, considerando a data e a hora da execução do seed.
+
+| Horário | Barbeiro |
+|---|---|
+| Horário inicial | Pedro Almeida |
+| Horário inicial + 30 minutos | Lucas Santos |
+| Horário inicial + 60 minutos | Pedro Almeida |
+
+A geração dos horários considera a mudança de data quando os intervalos ultrapassam a meia-noite.
+
+### Segurança e prevenção de duplicidades
+
+O mecanismo de inicialização realiza verificações antes de cadastrar os registros, evitando duplicidades em execuções consecutivas sobre a mesma base de dados.
+
+- Verificação da existência dos usuários.
+- Validação dos papéis e da titularidade dos e-mails.
+- Preservação das senhas e dos cadastros existentes.
+- Verificação da existência e da titularidade dos serviços.
+- Controle persistente da criação dos horários iniciais.
+- Execução transacional, permitindo rollback em caso de falha.
+- Registro de informações e erros durante a execução.
+
+Caso os dados existentes apresentem conflitos ou inconsistências, a execução poderá ser interrompida para evitar alterações indevidas.
+
+O controle de duplicidades depende da preservação da base de dados entre as execuções. Bancos em memória ou configurações que recriam as tabelas não mantêm esse controle após a perda dos dados.
+
+### Desativação do seed
+
+Para iniciar a aplicação sem executar o seed, utilize:
+
+```powershell
+$env:SEED_ENABLED = "false"
+```
+
+### Testes automatizados
+
+Foram desenvolvidos testes para validar a criação dos dados iniciais, autenticação, papéis dos usuários, prevenção de duplicidades, preservação dos registros, rollback e inicialização automática da aplicação.
+
+Para executar os testes específicos do seed, acesse o diretório `backend` e utilize:
+
+```powershell
+.\mvnw.cmd test "-Dtest=SeedDadosIniciaisServiceTest,SeedRollbackIntegrationTest,SeedInicializacaoIntegrationTest,SeedDesativadoIntegrationTest"
+```
+
+Resultado da validação:
+
+| Indicador | Resultado |
+|---|---:|
+| Testes executados | 23 |
+| Testes aprovados | 23 |
+| Falhas | 0 |
+| Erros | 0 |
+| Testes ignorados | 0 |
+
+**Resultado: BUILD SUCCESS**
+
+A validação acima corresponde aos testes específicos do seed. Durante o desenvolvimento, foram relatadas falhas na execução da suíte geral do back-end relacionadas à inicialização do `data.sql`, cuja origem não foi confirmada.
+
+Implementação referente à atividade CorteAqui-023 (#77).
+
 ## 🗂️ Organização do Projeto
 
 A estrutura definitiva dos diretórios será documentada conforme a implementação do back-end e do front-end.
