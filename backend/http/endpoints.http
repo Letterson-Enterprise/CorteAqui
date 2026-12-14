@@ -1,0 +1,836 @@
+# =====================================================================
+# CorteAqui - endpoints.http (backend)
+# Arquivo de requisições HTTP das histórias HU01 a HU06.
+#
+# Referência de organização e sintaxe:
+# https://github.com/marmundo/demo/blob/master/http/endpoints.http
+# Este arquivo segue esse padrão, para a extensão REST Client
+# (humao.rest-client) do VS Code:
+#   - variáveis reutilizáveis (@nome = valor) usadas como {{nome}};
+#   - cada requisição antecedida por uma linha "### <título>" (separador);
+#   - requisições reutilizáveis nomeadas com "# @name <nome>";
+#   - tokens capturados de respostas nomeadas, ex.:
+#     @tokenBarbeiro = {{loginBarbeiro.response.body.$.token}}
+#     (a variável só é resolvida depois que a requisição nomeada de login
+#     é enviada nesta sessão do VS Code; execute-a antes das rotas protegidas).
+#
+# COMO EXECUTAR (ordem obrigatória)
+#   1. Instale a extensão REST Client (humao.rest-client) no VS Code e suba
+#      o backend em http://localhost:8080 (porta padrão do Spring Boot;
+#      não há server.port definido em application.properties).
+#   2. Envie as requisições NA ORDEM EM QUE APARECEM, clicando em
+#      "Send Request" acima de cada requisição. Criar o mesmo cadastro
+#      duas vezes responde erro de duplicidade, então o cenário completo
+#      pressupõe banco limpo: o perfil padrão é o "test"
+#      (application.properties), com H2 em memória - limpo a cada
+#      reinicialização - e data.sql cria os papéis CLIENTE, BARBEIRO e
+#      ADMIN e as categorias Cabelo, Barba e Sobrancelha.
+#   3. O token JWT expira em 1000 segundos (TokenJwtService.gerarToken).
+#      Se uma requisição autenticada começar a falhar por expiração,
+#      envie novamente o login correspondente (nomeado) para renovar
+#      {{tokenBarbeiro}} / {{tokenCliente}} / {{tokenBarbeiroVazio}}.
+#   4. As variáveis @barbeiroId, @horarioId, @servicoId e @categoriaId são
+#      exemplos para banco recém-inicializado (IDs sequenciais a partir de
+#      1). Confira os IDs reais nas respostas de GET /horarios,
+#      GET /servicos e GET /categorias e ajuste os valores no topo se
+#      necessário.
+#
+# CÓDIGOS ESPERADOS - CONVENÇÕES REAIS DO BACKEND (ExcecaoGlobal)
+#   - 201: cadastros bem-sucedidos e também login (o login retorna 201,
+#     campo "token").
+#   - 400: validação de campos (@Valid), informações duplicadas,
+#     credenciais inválidas no login, data/hora inválidas e usuário inativo.
+#     Observação: duplicidade e credencial inválida são 400 neste projeto,
+#     não 409/401.
+#   - 403: requisição sem token em rota protegida ou com papel sem permissão
+#     (comportamento padrão do Spring Security; não há entry point customizado).
+#     Observado na validação prática: POST /clientes sem token e token JWT
+#     inválido retornaram 403 (corpo vazio); o login de usuário inexistente
+#     variou entre execuções (403 e 400) - ver cenário nº 7.
+#     POST /clientes — configuração estática x comportamento observado:
+#     no SecurityConfig o POST é permitAll, mas o controller exige o usuário
+#     autenticado (@AuthenticationPrincipal); sem token, o comportamento
+#     observado foi 403 (nº 47), e não cadastro anônimo bem-sucedido.
+#   - 404: recurso não encontrado (barbeiro, cliente, serviço, categoria...).
+#   - 204: lista vazia tratada por ExcecaoListaVazia (ex.: agenda sem horários).
+#   - Token JWT inválido ou expirado NÃO tem tratamento equivalente a 401:
+#     ver a seção final de limitações.
+#
+# RESUMO DA VALIDAÇÃO FINAL (2026-12-13): 48 requisições — 43 aprovadas
+# sem ressalva pendente (incl. nº 1, aprovado na validação manual), 1 aprovada
+# manualmente com histórico de comportamento variável (nº 7: 403 e 400 nas
+# execuções automatizadas; 400, credenciais inválidas, na validação manual
+# no VS Code) e 4 bloqueadas por pré-condição indisponível (nº 36, nº 37,
+# nº 38 e nº 40 — sem cliente com cadastro completo). Detalhes nos
+# comentários de cada cenário.
+#
+# DADOS DE TESTE: todos fictícios — e-mails terminam em @exemplo.com; nomes
+# de usuário, CPFs, datas e horas são valores de teste inventados. As
+# variáveis de senha do topo atendem ao padrão dos DTOs de cadastro
+# (maiúscula, número, caractere especial, mínimo 8 caracteres); senhas de
+# cenários ruins fogem propositalmente desse padrão. Ressalva: o
+# BarbeiroController não usa @Valid, portanto esse padrão NÃO é aplicado
+# nas rotas de barbeiro (ver HU02). O login usa nomeUsuario, não e-mail.
+# =====================================================================
+
+@host = http://localhost:8080
+
+@barbeiroNomeUsuario = carlos.barbeiro
+@barbeiroEmail = carlos.barbeiro@exemplo.com
+@barbeiroSenha = Barbeiro@123
+@barbeiroVazioNomeUsuario = barbeiro.vazio
+@barbeiroVazioSenha = Vazio@123
+
+@clienteNomeUsuario = maria.cliente
+@clienteEmail = maria.cliente@exemplo.com
+@clienteSenha = Cliente@123
+
+@dataHorario = 2099-01-15
+@horaHorario = 09:00:00
+@horaHorario2 = 10:00:00
+@dataPassada = 2000-01-15
+# ATENÇÃO: @dataHoje deve ser atualizado para a data LOCAL do dia da
+# execução (formato yyyy-MM-dd). O cenário HU01 "hora já decorrida" usa
+# esta data com hora 00:00:00; se a data estiver passada, quem responde
+# 400 é a anotação @FutureOrPresent, e não a regra de horário do service.
+@dataHoje = 2026-12-13
+
+@barbeiroId = 1
+@horarioId = 1
+@horarioId2 = 2
+@servicoId = 1
+@categoriaId = 1
+@idInexistente = 9999
+@tokenInvalido = token-invalido-de-teste
+
+# Tokens JWT capturados das requisições nomeadas de login (REST Client).
+# São resolvidos após você enviar cada login nomeado, nesta ordem no arquivo:
+# loginBarbeiro (HU02), loginBarbeiroVazio (HU03) e loginCliente (HU06).
+@tokenBarbeiro = {{loginBarbeiro.response.body.$.token}}
+@tokenCliente = {{loginCliente.response.body.$.token}}
+@tokenBarbeiroVazio = {{loginBarbeiroVazio.response.body.$.token}}
+
+
+# =====================================================================
+# HU02 - Cadastro de barbeiro
+# Como empresário/administrador, quero cadastrar um barbeiro informando
+# nome, sobrenome, nome de usuário, e-mail, CPF e senha.
+# Endpoint: POST /barbeiro (BarbeiroController) - sem autenticação
+# (POST /barbeiro é permitAll no SecurityConfig).
+# DTO: nome, sobreNome, cpf, nomeUsuario, email, senha.
+# Efeito: cria Usuario com papel BARBEIRO já ativo=true e o registro de
+# Barbeiro. Esperado: 201.
+# ATENÇÃO (limitação): BarbeiroController NÃO usa @Valid, portanto as
+# anotações do DTO (tamanho, @Pattern do CPF, @Email, padrão da senha)
+# não são aplicadas por Bean Validation nessa rota. As duplicidades de
+# nomeUsuario são verificadas no service. Detalhe na seção final.
+# =====================================================================
+
+### FELIZ - HU02: cadastrar barbeiro válido (esperado: 201)
+# @name cadastrarBarbeiroFeliz
+# Validação manual anterior (VS Code): retornou 201 Created com a mensagem
+# "Usuário Criado com sucesso". Não reexecute esta requisição esperando 201
+# em um banco onde o barbeiro já foi cadastrado (a repetição é o cenário
+# RUIM seguinte, 400); repetir o 201 exigiria banco limpo/reiniciar o
+# backend.
+POST {{host}}/barbeiro
+Content-Type: application/json
+
+{
+  "nome": "Carlos Souza",
+  "sobreNome": "Silva",
+  "cpf": "12345678901",
+  "nomeUsuario": "{{barbeiroNomeUsuario}}",
+  "email": "{{barbeiroEmail}}",
+  "senha": "{{barbeiroSenha}}"
+}
+
+### RUIM - HU02: cadastrar o mesmo barbeiro novamente (esperado: 400 duplicado)
+# nomeUsuario e e-mail já cadastrados: UsuarioService lança
+# ExecaoInformacoesDuplicadas, mapeada para 400 em ExcecaoGlobal.
+POST {{host}}/barbeiro
+Content-Type: application/json
+
+{
+  "nome": "Carlos Souza",
+  "sobreNome": "Silva",
+  "cpf": "12345678901",
+  "nomeUsuario": "{{barbeiroNomeUsuario}}",
+  "email": "{{barbeiroEmail}}",
+  "senha": "{{barbeiroSenha}}"
+}
+
+### RUIM - HU02: nomeUsuario duplicado com outro e-mail (esperado: 400 duplicado)
+# A verificação de nomeUsuario consulta a tabela de usuários, portanto este
+# cenário é sustentado. Já um e-mail duplicado isolado (nomeUsuario novo)
+# não é detectado - ver limitação na seção final.
+POST {{host}}/barbeiro
+Content-Type: application/json
+
+{
+  "nome": "Carlos Souza",
+  "sobreNome": "Silva",
+  "cpf": "10987654321",
+  "nomeUsuario": "{{barbeiroNomeUsuario}}",
+  "email": "outro.email@exemplo.com",
+  "senha": "{{barbeiroSenha}}"
+}
+
+### FELIZ - HU02/autenticação: login do barbeiro (esperado: 201 com token)
+# @name loginBarbeiro
+# O login usa nomeUsuario (não e-mail). A resposta é 201 com {"token": "..."}.
+# Esta requisição nomeada alimenta {{tokenBarbeiro}} (variável no topo):
+# envie este login antes de qualquer rota que exija token de barbeiro.
+POST {{host}}/autenticacao/login
+Content-Type: application/json
+
+{
+  "nomeUsuario": "{{barbeiroNomeUsuario}}",
+  "senha": "{{barbeiroSenha}}"
+}
+
+### RUIM - autenticação: senha incorreta (esperado: 400)
+# BadCredentialsException é mapeada para 400 em ExcecaoGlobal (não 401).
+POST {{host}}/autenticacao/login
+Content-Type: application/json
+
+{
+  "nomeUsuario": "{{barbeiroNomeUsuario}}",
+  "senha": "SenhaErrada@1"
+}
+
+### RUIM - autenticação: nomeUsuario e senha vazios (esperado: 400)
+# LoginRequestDTO exige @NotBlank nos dois campos (@Valid no controller):
+# a resposta traz os campos inválidos no corpo.
+POST {{host}}/autenticacao/login
+Content-Type: application/json
+
+{}
+
+### RUIM - autenticação: usuário inexistente (observado: 403 e 400 em execuções distintas)
+# OBSERVADO em duas execuções automatizadas, com resultados distintos:
+# (a) sequência completa: 403 com corpo vazio; (b) revalidação isolada:
+# 400 com corpo de BadCredentialsException ("Senha ou Nome de usuario
+# incorretos." / "ERROR: Credenciais invalidas") do ExcecaoGlobal.
+# Diferente do cenário "senha incorreta" acima (usuário existente), que
+# retornou 400 nas duas execuções. Não afirmamos causa interna para a
+# variação observada — apenas registramos as duas observações.
+# Validação manual complementar (VS Code REST Client): HTTP 400,
+# credenciais inválidas — mesmo resultado da revalidação automatizada.
+POST {{host}}/autenticacao/login
+Content-Type: application/json
+
+{
+  "nomeUsuario": "usuario.inexistente",
+  "senha": "Cliente@123"
+}
+
+
+# =====================================================================
+# AUXILIAR - categorias e serviços (pré-requisito da HU05)
+# As rotas /categorias/** e /servicos/** exigem papel BARBEIRO
+# (SecurityConfig). O data.sql já cria Cabelo (id 1), Barba e Sobrancelha,
+# por isso @categoriaId = 1 é o ponto de partida para banco limpo.
+# =====================================================================
+
+### FELIZ - Auxiliar: listar categorias com token de barbeiro (esperado: 200)
+GET {{host}}/categorias
+Authorization: Bearer {{tokenBarbeiro}}
+
+### FELIZ - Auxiliar: cadastrar serviço do barbeiro (esperado: 201)
+# @name cadastrarServicoFeliz
+# DTO: nomeServico (mín. 5), preco (mín. 1), idCategoria. O barbeiro dono do
+# serviço é derivado do usuário logado.
+POST {{host}}/servicos
+Authorization: Bearer {{tokenBarbeiro}}
+Content-Type: application/json
+
+{
+  "nomeServico": "Corte Social",
+  "preco": 45.00,
+  "idCategoria": {{categoriaId}}
+}
+
+### RUIM - Auxiliar: serviço com nome duplicado (esperado: 400 duplicado)
+# A duplicidade é global por nomeServico (existsByNomeServico).
+POST {{host}}/servicos
+Authorization: Bearer {{tokenBarbeiro}}
+Content-Type: application/json
+
+{
+  "nomeServico": "Corte Social",
+  "preco": 50.00,
+  "idCategoria": {{categoriaId}}
+}
+
+### RUIM - Auxiliar: serviço com categoria inexistente (esperado: 404)
+POST {{host}}/servicos
+Authorization: Bearer {{tokenBarbeiro}}
+Content-Type: application/json
+
+{
+  "nomeServico": "Corte Degrade",
+  "preco": 55.00,
+  "idCategoria": {{idInexistente}}
+}
+
+### FELIZ - Auxiliar: listar serviços do barbeiro (esperado: 200)
+# Confira aqui o id real do serviço criado e ajuste @servicoId no topo se
+# não for 1 (ex.: banco reutilizado de execuções anteriores).
+GET {{host}}/servicos
+Authorization: Bearer {{tokenBarbeiro}}
+
+
+# =====================================================================
+# HU01 - Cadastro de horários de trabalho
+# Como empresário/administrador, quero cadastrar um horário em uma data
+# específica para um barbeiro específico, para definir sua grade.
+# Endpoint: POST /horarios (HorarioController) - exige papel BARBEIRO.
+# DTO: dataHorario (LocalDate, @FutureOrPresent) e hora (LocalTime).
+# O "barbeiro específico" é o barbeiro vinculado ao usuário do token:
+# a requisição não informa barbeiroId no corpo.
+# =====================================================================
+
+### FELIZ - HU01: cadastrar horário válido (esperado: 201)
+# @name cadastrarHorarioFeliz
+# @dataHorario está propositalmente em 2099 para continuar futura; ajuste
+# no topo se quiser outra data (deve ser hoje ou futura, senão a própria
+# validação @FutureOrPresent responde 400).
+POST {{host}}/horarios
+Authorization: Bearer {{tokenBarbeiro}}
+Content-Type: application/json
+
+{
+  "dataHorario": "{{dataHorario}}",
+  "hora": "{{horaHorario}}"
+}
+
+### FELIZ - HU01: cadastrar segundo horário em outra hora (esperado: 201)
+# Segundo horário da grade; será usado como @horarioId2 nos cenários de
+# agendamento duplicado da HU05.
+POST {{host}}/horarios
+Authorization: Bearer {{tokenBarbeiro}}
+Content-Type: application/json
+
+{
+  "dataHorario": "{{dataHorario}}",
+  "hora": "{{horaHorario2}}"
+}
+
+### RUIM - HU01: mesmo barbeiro, mesma data e hora (esperado: 400 duplicado)
+# HorarioService verifica existsByBarbeiroIdAndDataHorarioAndHora.
+POST {{host}}/horarios
+Authorization: Bearer {{tokenBarbeiro}}
+Content-Type: application/json
+
+{
+  "dataHorario": "{{dataHorario}}",
+  "hora": "{{horaHorario}}"
+}
+
+### RUIM - HU01: data anterior à atual (esperado: 400)
+# @FutureOrPresent em HorarioRequestDTO.dataHorario (@Valid no controller).
+POST {{host}}/horarios
+Authorization: Bearer {{tokenBarbeiro}}
+Content-Type: application/json
+
+{
+  "dataHorario": "{{dataPassada}}",
+  "hora": "{{horaHorario}}"
+}
+
+### RUIM - HU01: horário de hoje já decorrido (esperado: 400)
+# PRÉ-REQUISITO DESTA requisição: @dataHoje (topo do arquivo) deve estar
+# atualizado para a data LOCAL do dia da execução. Com a data de hoje, a
+# hora 00:00:00 já decorreu e quem barra é a regra do service
+# (verificarSeHoraEAntesDaHoraAtual -> 400 "A hora não pode ser anterior
+# a atual") - NÃO a anotação @FutureOrPresent. Se @dataHoje estiver no
+# passado, o 400 virá da anotação sobre dataHorario e este cenário não
+# estará validando a regra de horário. (Exceto execução exatamente à
+# meia-noite, 00:00:00 ainda não decorreu.)
+# Validação manual complementar (após renovar o token do barbeiro):
+# HTTP 400, "A hora não pode ser anterior a atual".
+POST {{host}}/horarios
+Authorization: Bearer {{tokenBarbeiro}}
+Content-Type: application/json
+
+{
+  "dataHorario": "{{dataHoje}}",
+  "hora": "00:00:00"
+}
+
+### RUIM - HU01: data e hora ausentes (esperado: 400)
+# @NotNull nos dois campos de HorarioRequestDTO.
+POST {{host}}/horarios
+Authorization: Bearer {{tokenBarbeiro}}
+Content-Type: application/json
+
+{}
+
+### RUIM - HU01: cadastrar horário sem token (esperado: 403)
+# /horarios/** exige authentication + authority BARBEIRO. Sem token, o
+# Spring Security responde 403 (não há entry point customizado). Não
+# esperar corpo nem mensagens de validação de dataHorario/hora: a
+# autenticação é barrada antes do controller e da validação do DTO.
+POST {{host}}/horarios
+Content-Type: application/json
+
+{
+  "dataHorario": "{{dataHorario}}",
+  "hora": "11:00:00"
+}
+
+
+# =====================================================================
+# HU03 - Visualização da agenda do barbeiro
+# Como barbeiro, quero visualizar todos os horários da minha agenda e os
+# agendamentos realizados pelos clientes.
+# Endpoint existente: GET /horarios (HorarioController) - retorna os
+# horários do barbeiro logado (exceto REMOVIDO), sem id na rota.
+# Resposta: lista de {id, dataHorario, hora, statusHorario, barbeiroId}.
+# Lista vazia: 204 (ExcecaoListaVazia).
+#
+# LIMITAÇÃO DA HU03: não existe endpoint para listar os agendamentos
+# recebidos pelo barbeiro. AgendamentoController expõe apenas
+# POST /agendamentos/{idHorario}. A parte "agendamentos realizados pelos
+# clientes" NÃO pode ser testada por HTTP neste backend - por isso ela
+# não tem requisição executável neste arquivo (nenhum endpoint foi
+# inventado). O cenário de agenda vazia usa um barbeiro auxiliar criado
+# logo abaixo, apenas para esta seção.
+# =====================================================================
+
+### FELIZ - HU03: listar horários da agenda do barbeiro (esperado: 200)
+# Confira aqui os ids reais dos horários e @barbeiroId (campo barbeiroId
+# de cada item) e ajuste as variáveis do topo se necessário.
+GET {{host}}/horarios
+Authorization: Bearer {{tokenBarbeiro}}
+
+### FELIZ (auxiliar HU03) - cadastrar barbeiro sem nenhum horário (esperado: 201)
+# @name cadastrarBarbeiroVazio
+POST {{host}}/barbeiro
+Content-Type: application/json
+
+{
+  "nome": "Barbeiro Vazio",
+  "sobreNome": "Teste",
+  "cpf": "10987654321",
+  "nomeUsuario": "{{barbeiroVazioNomeUsuario}}",
+  "email": "barbeiro.vazio@exemplo.com",
+  "senha": "{{barbeiroVazioSenha}}"
+}
+
+### FELIZ (auxiliar HU03) - login do barbeiro vazio (esperado: 201 com token)
+# @name loginBarbeiroVazio
+POST {{host}}/autenticacao/login
+Content-Type: application/json
+
+{
+  "nomeUsuario": "{{barbeiroVazioNomeUsuario}}",
+  "senha": "{{barbeiroVazioSenha}}"
+}
+
+### RUIM - HU03: agenda sem horários cadastrados (esperado: 204)
+# HorarioService.listarPorBarbeiro lança ExcecaoListaVazia para lista vazia,
+# mapeada para 204 No Content em ExcecaoGlobal.
+GET {{host}}/horarios
+Authorization: Bearer {{tokenBarbeiroVazio}}
+
+
+# =====================================================================
+# HU06 - Cadastro e verificação de cliente
+# Como cliente, quero realizar meu cadastro informando nome de usuário,
+# e-mail e senha, receber um e-mail com token de verificação, acessar o
+# sistema e completar meu cadastro informando nome e sobrenome.
+#
+# Fluxo REAL exposto pelo backend (duas etapas):
+#   1) POST /api-corteAqui/v1/usuarios - registra o Usuario do cliente
+#      (nomeUsuario, email, senha), papel CLIENTE, ativo=false. Sem token.
+#   2) POST /clientes - completa o cadastro do Cliente logado com
+#      nome e sobreNome (o usuário vem do token JWT).
+#      PUT /clientes/editar/informacoes/cliente atualiza nome/sobreNome.
+#
+# LIMITAÇÃO CENTRAL DA HU06: não há endpoint de confirmação por e-mail/token.
+# Existem EmailService.cadastrarEmail, EnviadorEmailService.enviarEmail e
+# TokenConfirmacaoService, mas nenhum controller os expõe e o registro do
+# cliente NÃO os chama (o próprio UsuarioService apenas imprime que uma
+# mensagem de e-mail deveria ser enviada). Como o usuário nasce com
+# ativo=false e ClienteService exige ativo=true, a etapa 2 via HTTP
+# responde 400 "usuário não completou a confirmação" para o cliente
+# registrado por este arquivo. O login, porém, funciona, porque
+# Usuario.isEnabled() retorna sempre true. Nenhum endpoint de ativação
+# foi inventado: a confirmação por token de e-mail não é testável aqui.
+# =====================================================================
+
+### FELIZ - HU06 (etapa 1): registrar usuário cliente (esperado: 201)
+# @name registrarClienteFeliz
+# Rota exata do UsuarioController: api-corteAqui/v1/usuarios (o Spring
+# normaliza para /api-corteAqui/v1/usuarios). Sem Authorization
+# (matcher permitAll no SecurityConfig).
+POST {{host}}/api-corteAqui/v1/usuarios
+Content-Type: application/json
+
+{
+  "nomeUsuario": "{{clienteNomeUsuario}}",
+  "email": "{{clienteEmail}}",
+  "senha": "{{clienteSenha}}"
+}
+
+### RUIM - HU06 (etapa 1): nomeUsuario duplicado (esperado: 400 duplicado)
+# Repetir nomeUsuario (com o mesmo e-mail) é detectado por
+# existsByNomeUsuario. Para e-mail duplicado isolado, ver limitação final.
+POST {{host}}/api-corteAqui/v1/usuarios
+Content-Type: application/json
+
+{
+  "nomeUsuario": "{{clienteNomeUsuario}}",
+  "email": "{{clienteEmail}}",
+  "senha": "{{clienteSenha}}"
+}
+
+### RUIM - HU06 (etapa 1): e-mail em formato inválido (esperado: 400)
+# @Email + @NotBlank em UsuarioRequestDTO, com @Valid no controller.
+POST {{host}}/api-corteAqui/v1/usuarios
+Content-Type: application/json
+
+{
+  "nomeUsuario": "cliente.email.invalido",
+  "email": "email-sem-arroba",
+  "senha": "{{clienteSenha}}"
+}
+
+### RUIM - HU06 (etapa 1): senha fora do padrão (esperado: 400)
+# A senha exige maiúscula, número, caractere especial e mínimo 8 caracteres.
+POST {{host}}/api-corteAqui/v1/usuarios
+Content-Type: application/json
+
+{
+  "nomeUsuario": "cliente.senha.fraca",
+  "email": "cliente.senha.fraca@exemplo.com",
+  "senha": "abc"
+}
+
+### RUIM - HU06 (etapa 1): campos obrigatórios ausentes (esperado: 400)
+POST {{host}}/api-corteAqui/v1/usuarios
+Content-Type: application/json
+
+{}
+
+### FELIZ - HU06 (acesso): login do cliente (esperado: 201 com token)
+# @name loginCliente
+# Alimenta {{tokenCliente}} (variável no topo, via requisição nomeada).
+# O login funciona mesmo com ativo=false, pois Usuario.isEnabled() é sempre true.
+POST {{host}}/autenticacao/login
+Content-Type: application/json
+
+{
+  "nomeUsuario": "{{clienteNomeUsuario}}",
+  "senha": "{{clienteSenha}}"
+}
+
+### RUIM - HU06 (etapa 2): completar cadastro com usuário inativo (esperado: 400)
+# Resultado sustentado pela análise estática: o cliente da etapa 1 nasce
+# ativo=false e não há ativação por e-mail exposta; ClienteService lança
+# ExcecaoUsuarioInativo (400). O 201 desta rota só ocorreria com um usuário
+# CLIENTE já ativo (pré-condição hoje inalcançável para cliente novo via API).
+POST {{host}}/clientes
+Authorization: Bearer {{tokenCliente}}
+Content-Type: application/json
+
+{
+  "nome": "Maria",
+  "sobreNome": "Oliveira"
+}
+
+### RUIM - HU06 (etapa 2): completar cadastro sem nome/sobrenome (esperado: 400)
+# @NotBlank em ClienteRequestDTO (@Valid processa antes do service).
+POST {{host}}/clientes
+Authorization: Bearer {{tokenCliente}}
+Content-Type: application/json
+
+{}
+
+### RUIM - HU06: atualizar informações do cliente inativo (esperado: 400)
+# OBSERVADO: na 1ª validação automatizada (sequência completa) retornou 403
+# com corpo vazio; na revalidação com token de cliente RENOVADO — tendo como
+# controles, com o mesmo token e logo antes, GET horários disponíveis (200)
+# e POST /clientes (400) — retornou 400 com o corpo "Usuário ... Não
+# completou a verificação por e-mail!" / "ERROR: Usuário inativo", que é o
+# caminho do código (ClienteService.atualizarCliente ->
+# ExcecaoUsuarioInativo -> ExcecaoGlobal 400; a exceção é RuntimeException
+# comum e não há method security no projeto). Ou seja: o 403 isolado da 1ª
+# execução NÃO foi reprodutível e não há evidência, no código, de bloqueio
+# específico desta rota PUT; não afirmamos a causa interna daquele 403.
+# O esperado atual é 400. Com ativo=true e cadastro existente, o esperado
+# seria 200 - pré-condição não alcançável pela HU06 via API.
+# Validação manual complementar (VS Code): HTTP 400, usuário não completou
+# a verificação por e-mail — como na revalidação automatizada.
+PUT {{host}}/clientes/editar/informacoes/cliente
+Authorization: Bearer {{tokenCliente}}
+Content-Type: application/json
+
+{
+  "nome": "Maria",
+  "sobreNome": "Oliveira"
+}
+
+
+# =====================================================================
+# HU05 - Consulta de horários disponíveis e agendamento
+# Como cliente, quero visualizar os horários disponíveis de um barbeiro e
+# realizar um agendamento para receber o serviço escolhido.
+# Endpoints: GET /clientes/barbeiros/{barbeiroId}/horarios-disponiveis
+# (exige papel CLIENTE) e POST /agendamentos/{idHorario} com
+# {"idServico": ...} (exige papel CLIENTE).
+#
+# Disponíveis = horário com status DISPONIVEL, futuro, e sem agendamento
+# AGENDADO/CONCLUIDO (query buscarDisponiveis do HorarioRepository).
+#
+# LIMITAÇÕES DA HU05 (AgendamentoService.realizarAgendament):
+#   - O agendamento exige um Cliente cadastrado para o usuário do token,
+#     senão 404 "Cliente não encontrado". Com o cliente da HU06 (cadastro
+#     não concluído por inatividade), o agendamento NÃO retorna 201.
+#     ORDEM das buscas no service: cliente -> serviço -> horário. Por isso
+#     os cenários "horário inexistente" e "serviço inexistente" logo abaixo
+#     são CONDICIONAIS: sem um Cliente completo prévio, o 404 virá do
+#     cliente (falso positivo) e não provará nada sobre horário/serviço.
+#     Eles só isolam a própria regra se o agendamento condicional anterior
+#     tiver retornado 201 (o que comprova a pré-condição de cliente).
+#   - O service NÃO verifica o status do horário antes de salvar; ele só
+#     barra, no service, o MESMO cliente com outro agendamento AGENDADO
+#     (400, antes do save).
+#   - RESTRIÇÃO UNIQUE sobre id_horario: Agendamento.horario é @OneToOne,
+#     e o Hibernate criou UNIQUE em gerencia.tb_agendamentos.id_horario na
+#     inicialização (perfil test/H2 em execução). Ou seja, o banco NÃO
+#     permite um segundo agendamento no mesmo horário:
+#       * mesmo cliente, mesmo horário: vale a checagem do service antes
+#         do save -> 400 de duplicidade;
+#       * cliente DIFERENTE, mesmo horário: pela leitura do código, a
+#         checagem do service passaria e o save violaria a UNIQUE -> a
+#         exceção seria capturada no service e viraria ErroExcecao ->
+#         500 interno. ATENÇÃO: isto é PREVISÃO POR ANÁLISE ESTÁTICA, não
+#         resultado testado — exercitá-lo exigiria um segundo cliente com
+#         cadastro completo, pré-condição hoje indisponível.
+#     O cenário de duplicidade do mesmo cliente abaixo usa um horário
+#     DIFERENTE (@horarioId2) justamente para isolar a regra do service
+#     (400) da restrição UNIQUE.
+#   - Um horário ocupado sai da LISTA de disponíveis pela query
+#     buscarDisponiveis (NOT EXISTS com AGENDADO/CONCLUIDO), mas isso é
+#     efeito da consulta de listagem, não uma validação no POST.
+# =====================================================================
+
+### FELIZ - HU05: listar horários disponíveis do barbeiro (esperado: 200)
+# @name listarHorariosDisponiveis
+GET {{host}}/clientes/barbeiros/{{barbeiroId}}/horarios-disponiveis
+Authorization: Bearer {{tokenCliente}}
+
+### RUIM - HU05: barbeiro inexistente na consulta de disponíveis (esperado: 404)
+GET {{host}}/clientes/barbeiros/{{idInexistente}}/horarios-disponiveis
+Authorization: Bearer {{tokenCliente}}
+
+### RUIM - HU05: consultar disponíveis sem token (esperado: 403)
+GET {{host}}/clientes/barbeiros/{{barbeiroId}}/horarios-disponiveis
+
+### FELIZ CONDICIONAL - HU05: realizar agendamento (esperado: 201 se houver Cliente)
+# @name fazerAgendamento
+# Condições do 201 (AgendamentoService): usuário CLIENTE com Cliente
+# cadastrado, serviço e horário existentes, e nenhuma outra anotação
+# AGENDADA do mesmo cliente. Para o cliente registrado na HU06 deste
+# arquivo (sem Cliente concluído), a ordem atual do service responde
+# primeiro 404 de cliente não encontrado. Com um cliente ativo prévio
+# (seed/manual), o mesmo corpo retorna 201. Se este 201 ocorrer, ele também
+# comprova a pré-condição dos cenários condicionais seguintes (horário e
+# serviço inexistentes, duplicidade do mesmo cliente).
+# Validação manual complementar: HTTP 404 "Cliente não encontrado no
+# sistema." — BLOQUEADO por pré-condição indisponível, não aprovado.
+POST {{host}}/agendamentos/{{horarioId}}
+Authorization: Bearer {{tokenCliente}}
+Content-Type: application/json
+
+{
+  "idServico": {{servicoId}}
+}
+
+### RUIM CONDICIONAL - HU05: agendar em horário inexistente (esperado: 404 só com Cliente completo)
+# PRÉ-CONDIÇÃO: cliente completo (ex.: o agendamento condicional acima com
+# 201). Ordem do service: cliente -> serviço -> horário. Sem a pré-condição,
+# o 404 vem do cliente e é um FALSO POSITIVO para este cenário - não o
+# interprete como prova de que o horário foi validado. Com pré-condição,
+# o 404 é o de horário não encontrado (HorarioService.buscarPorId).
+# Validação manual complementar: HTTP 404 "Cliente não encontrado no
+# sistema." — BLOQUEADO (o 404 continua sendo o do cliente).
+POST {{host}}/agendamentos/{{idInexistente}}
+Authorization: Bearer {{tokenCliente}}
+Content-Type: application/json
+
+{
+  "idServico": {{servicoId}}
+}
+
+### RUIM CONDICIONAL - HU05: agendar com serviço inexistente (esperado: 404 só com Cliente completo)
+# PRÉ-CONDIÇÃO: cliente completo (ordem: cliente -> serviço -> horário).
+# Sem ela, o 404 é o do cliente (falso positivo para este cenário). Com a
+# pré-condição, o 404 é o de serviço não encontrado
+# (ServicosService.buscarServicoPorId).
+# Validação manual complementar: HTTP 404 "Cliente não encontrado no
+# sistema." — BLOQUEADO (o 404 continua sendo o do cliente).
+POST {{host}}/agendamentos/{{horarioId}}
+Authorization: Bearer {{tokenCliente}}
+Content-Type: application/json
+
+{
+  "idServico": {{idInexistente}}
+}
+
+### RUIM - HU05: agendar sem idServico (esperado: 400)
+# @NotNull + @Min(1) em AgendamentoRequestDTO (@Valid no controller):
+# a validação roda antes do service, portanto este 400 NÃO depende de o
+# cliente estar completo (diferente dos cenários condicionais acima).
+POST {{host}}/agendamentos/{{horarioId2}}
+Authorization: Bearer {{tokenCliente}}
+Content-Type: application/json
+
+{}
+
+### RUIM CONDICIONAL - HU05: segundo agendamento do mesmo cliente (esperado: 400 duplicado)
+# Só se aplica após um primeiro agendamento AGENDADO do mesmo cliente
+# (ver limitação da HU05 acima). O service barra qualquer segundo
+# agendamento AGENDADO do cliente, inclusive em outro horário/serviço.
+# @horarioId2 é um horário DIFERENTE do primeiro justamente para isolar
+# esta regra (400 no service, antes do save) da restrição UNIQUE sobre
+# id_horario: com outro cliente no MESMO horário, o resultado não seria
+# este 400; por análise estática (não testado) seria erro interno 500
+# pela violação da UNIQUE (ver acima).
+# Sem o primeiro agendamento bem-sucedido, esta requisição cai nos 404
+# anteriores - sem duplicidade, ela retornaria 201.
+# (Na 1ª validação automatizada retornou um 403 vazio não reprodutível;
+# na revalidação com token renovado retornou 404 de cliente, como o
+# cenário de agendamento condicional acima. Pré-condição segue indisponível.)
+# Validação manual complementar: HTTP 404 "Cliente não encontrado no
+# sistema." — BLOQUEADO, como os anteriores.
+POST {{host}}/agendamentos/{{horarioId2}}
+Authorization: Bearer {{tokenCliente}}
+Content-Type: application/json
+
+{
+  "idServico": {{servicoId}}
+}
+
+
+# =====================================================================
+# HU04 - Conclusão de agendamento
+# Como barbeiro, quero concluir um agendamento para finalizar o atendimento.
+#
+# NÃO IMPLEMENTADO como endpoint: StatusAgendamento possui o valor
+# CONCLUIDO e a query de horários disponíveis o considera "ocupado", mas
+# AgendamentoService só tem realizarAgendament(...) e AgendamentoController
+# só expõe POST /agendamentos/{idHorario}. Não existe PUT/PATCH/POST de
+# conclusão (nem de listagem/cancelamento) para o barbeiro.
+# Por isso esta seção não contém nenhuma requisição executável: criar uma
+# rota de conclusão seria inventar um endpoint que o backend não expõe.
+# =====================================================================
+
+
+# =====================================================================
+# AUTORIZAÇÃO - papéis trocados (executar após os logins de barbeiro/cliente)
+# SecurityConfig: /horarios/**, /servicos/** e /categorias/** exigem
+# BARBEIRO; /agendamentos/** e /clientes/** (exceto os permitAll) exigem
+# CLIENTE. Token válido com papel errado responde 403.
+# =====================================================================
+
+### RUIM - Autorização: cliente tentando listar a própria agenda de barbeiro (esperado: 403)
+GET {{host}}/horarios
+Authorization: Bearer {{tokenCliente}}
+
+### RUIM - Autorização: barbeiro consultando horários disponíveis como cliente (esperado: 403)
+GET {{host}}/clientes/barbeiros/{{barbeiroId}}/horarios-disponiveis
+Authorization: Bearer {{tokenBarbeiro}}
+
+### RUIM - Autorização: barbeiro tentando realizar agendamento (esperado: 403)
+POST {{host}}/agendamentos/{{horarioId}}
+Authorization: Bearer {{tokenBarbeiro}}
+Content-Type: application/json
+
+{
+  "idServico": {{servicoId}}
+}
+
+### RUIM - Autorização: cliente tentando listar categorias (esperado: 403)
+GET {{host}}/categorias
+Authorization: Bearer {{tokenCliente}}
+
+
+# =====================================================================
+# LIMITAÇÕES CONHECIDAS - executar por último, em banco descartável
+# Cenários abaixo registram comportamentos NÃO sustentados como erro pelo
+# código atual. Resultado: validados na prática automatizada de 2026-12-13
+# (#45 e #46 confirmaram a tendência 201; #47 e #48 observaram 403, não 500).
+# As requisições criam registros extras; execute por último, em banco
+# descartável.
+# =====================================================================
+
+### LIMITAÇÃO - Barbeiro com CPF/e-mail fora do padrão do DTO (observado: 201)
+# BarbeiroController não usa @Valid; as anotações de BarbeiroRequestDTO
+# (CPF com 11 dígitos, @Email, nome com mín. 8, senha forte) não são
+# disparadas. Como o CPF "123" não viola unicidade/tamanho da coluna:
+# confirmado na validação automatizada — cadastro aceito (201), sem erro
+# 400 de validação.
+POST {{host}}/barbeiro
+Content-Type: application/json
+
+{
+  "nome": "Al",
+  "sobreNome": "X",
+  "cpf": "123",
+  "nomeUsuario": "barbeiro.invalido.teste",
+  "email": "email-invalido",
+  "senha": "fraca"
+}
+
+### LIMITAÇÃO - Cliente com e-mail já usado, mas nomeUsuario novo (observado: 201)
+# O cadastro de cliente só VERIFICA o e-mail em EmailRepository, mas nunca
+# salva o e-mail (EmailService.cadastrarEmail não é chamado por nenhuma
+# rota). Sem entity de e-mail prévia, a checagem retorna false e, com
+# nomeUsuario novo: confirmado na validação automatizada — retornou 201,
+# sem o 400 de duplicidade esperado para e-mail repetido.
+POST {{host}}/api-corteAqui/v1/usuarios
+Content-Type: application/json
+
+{
+  "nomeUsuario": "cliente.outro",
+  "email": "{{clienteEmail}}",
+  "senha": "{{clienteSenha}}"
+}
+
+### LIMITAÇÃO - Completar cadastro de cliente sem token (observado: 403)
+# OBSERVADO na validação prática automatizada: 403 com corpo vazio.
+# Contexto (leitura do código): POST /clientes é permitAll no SecurityConfig,
+# mas o controller chama usuarioLogado.getId() sobre o @AuthenticationPrincipal,
+# que é nulo sem token. Esperava-se, por análise estática, um erro interno
+# (500) por NullPointerException sem handler em ExcecaoGlobal — isso NÃO se
+# confirmou: a resposta real foi 403. Não afirmamos a causa interna apenas
+# pelo status (nenhum log em arquivo está disponível neste ambiente); o
+# esperado documentado aqui é o 403 observado. Use token válido para a
+# etapa 2 (ver HU06).
+# Validação manual complementar (VS Code): HTTP 403 com corpo vazio,
+# como na validação automatizada.
+POST {{host}}/clientes
+Content-Type: application/json
+
+{
+  "nome": "Maria",
+  "sobreNome": "Oliveira"
+}
+
+### LIMITAÇÃO - Token JWT inválido em rota protegida (observado: 403)
+# OBSERVADO na validação prática automatizada: 403 com corpo vazio.
+# Contexto (leitura do código): FiltroJwt chama TokenJwtService.validarToken,
+# que só captura JWTCreationException; exceções de verificação (assinatura
+# inválida ou TokenExpiredException, apenas importada em ExcecaoGlobal, sem
+# handler) não têm tratamento equivalente a 401. Esperava-se, por análise
+# estática, um erro interno (500) — isso NÃO se confirmou: a resposta real
+# foi 403. Não afirmamos a causa interna apenas pelo status HTTP; o
+# esperado documentado aqui é o 403 observado.
+# Validação manual complementar (VS Code): HTTP 403 com corpo vazio,
+# como na validação automatizada.
+GET {{host}}/horarios
+Authorization: Bearer {{tokenInvalido}}
