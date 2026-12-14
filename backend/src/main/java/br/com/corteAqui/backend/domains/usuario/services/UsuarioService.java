@@ -56,12 +56,19 @@ public class UsuarioService {
         boolean emailExiste = emailService.verificarEmailExistente(usuario.email());
 
         if (usuarioExiste || emailExiste) {
-            throw new ExecaoInformacoesDuplicadas("Já existe um usuário com este nome de usuário ou email!", "ERROR: Informações duplicadas.");
+            throw new ExecaoInformacoesDuplicadas(
+                    "Já existe um usuário com este nome de usuário ou email!",
+                    "ERROR: Informações duplicadas."
+            );
         }
 
         try {
             Usuario usuarioCriado =  usuarioRepository.save(novoUsuario);
-            applicationEventPublisher.publishEvent(new EventoUsuarioCriado(usuarioCriado , usuario.email(),  "Usuario Cadastrado Com Sucesso!"));
+            applicationEventPublisher.publishEvent(new EventoUsuarioCriado(
+                    usuarioCriado,
+                    usuario.email(),
+                    "Usuário Cadastrado Com Sucesso!"
+            ));
         } catch (RuntimeException e){
             throw new ErroExcecao("Erro Durante a execução: ", e.getMessage());
         }
@@ -87,7 +94,10 @@ public class UsuarioService {
         boolean emailExiste = emailService.verificarEmailExistente(usuario.email());
 
         if (usuarioExiste || emailExiste) {
-            throw new ExecaoInformacoesDuplicadas("Já existe um usuário com este nome de usuário ou email", "ERROR: Informações duplicadas.");
+            throw new ExecaoInformacoesDuplicadas(
+                    "Já existe um usuário com este nome de usuário ou email",
+                    "ERROR: Informações duplicadas."
+            );
         }
 
         try {
@@ -99,11 +109,26 @@ public class UsuarioService {
         return usuarioCriado;
     }
 
+    /**
+     * @Autor: Letícia Geovana
+     * @Description: Método para ativar conta do usuário cliente.
+     * @Params: idUsuario
+     * @Return: void
+     **/
+    @Transactional
+    public void ativarConta(Long idUsuario) {
+        Usuario usuario = buscarUsuarioPorId(idUsuario);
+        usuario.setAtivo(true);
+        usuarioRepository.save(usuario);
+    }
+
     @Transactional
     public void atualizarUsuario(Long id, String nomeUsuario) {
         Usuario usuarioExistente = usuarioRepository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoExcecao(
-                        "Usuário não encontrado no sistema.", "ERROR: Recurso não encontrado."));
+                        "Usuário não encontrado no sistema.",
+                        "ERROR: Recurso não encontrado."
+                ));
 
 
         if(!usuarioExistente.isAtivo()) {
@@ -127,8 +152,9 @@ public class UsuarioService {
 
     }
 
-
-    public Usuario buscarUsarioPorId(Long id) {
-        return usuarioRepository.findById(id).orElseThrow(() -> new RecursoNaoEncontradoExcecao("Usuário não encontrado no sistema.", "ERROR: Recurso não encontrado."));
+    public Usuario buscarUsuarioPorId(Long id) {
+        return usuarioRepository.findById(id).orElseThrow(() -> new RecursoNaoEncontradoExcecao(
+                "Usuário não encontrado no sistema.", "ERROR: Recurso não encontrado."
+        ));
     }
 }
