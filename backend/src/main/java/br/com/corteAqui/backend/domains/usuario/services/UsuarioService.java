@@ -2,6 +2,7 @@ package br.com.corteAqui.backend.domains.usuario.services;
 
 import br.com.corteAqui.backend.domains.barbeiro.dto.request.BarbeiroRequestDTO;
 import br.com.corteAqui.backend.domains.usuario.dto.request.UsuarioRequestDTO;
+import br.com.corteAqui.backend.domains.usuario.events.EventoUsuarioCriado;
 import br.com.corteAqui.backend.domains.usuario.papeisEnum.PapeisUsuario;
 import br.com.corteAqui.backend.exceptions.ErroExcecao;
 import br.com.corteAqui.backend.exceptions.ExcecaoUsuarioInativo;
@@ -13,6 +14,7 @@ import br.com.corteAqui.backend.domains.papel.services.PapelService;
 import br.com.corteAqui.backend.domains.usuario.model.Usuario;
 import br.com.corteAqui.backend.domains.usuario.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,6 +34,8 @@ public class UsuarioService {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    ApplicationEventPublisher applicationEventPublisher;
 
     /**
      * @Author: Jefferson Matheus
@@ -56,9 +60,8 @@ public class UsuarioService {
         }
 
         try {
-            usuarioRepository.save(novoUsuario);
-            System.out.println("Usuario Cadastrado Com Sucesso!");
-            System.out.println("Enviar Mensagem Para Ser Cadastrado o Email!");
+            Usuario usuarioCriado =  usuarioRepository.save(novoUsuario);
+            applicationEventPublisher.publishEvent(new EventoUsuarioCriado(usuarioCriado , usuario.email(),  "Usuario Cadastrado Com Sucesso!"));
         } catch (RuntimeException e){
             throw new ErroExcecao("Erro Durante a execução: ", e.getMessage());
         }
