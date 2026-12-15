@@ -2,7 +2,6 @@ package br.com.corteAqui.backend.domains.barbeiro.controller;
 
 import br.com.corteAqui.backend.domains.barbeiro.dto.request.BarbeiroRequestDTO;
 import br.com.corteAqui.backend.domains.barbeiro.services.BarbeiroService;
-import br.com.corteAqui.backend.domains.token.services.TokenConfirmacaoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
