@@ -25,16 +25,16 @@ public class ClienteService {
 
     /**
      * @Author: Jefferson Matheus
-     * @Description: Esse metodo é utilizado para cadastrar/consolidar um usuário.
-     * Esse metodo no fluxo servirá para o usuário que for cliente completar suas informações
-     * no sistema. O metodo irá receber dois parâmetros o corpo da requisição e o id do usuário logado no momento.
+     * @Description: Esse método é utilizado para cadastrar/consolidar um usuário.
+     * Esse método no fluxo servirá para o usuário que for cliente completar suas informações
+     * no sistema. O método irá receber dois parâmetros o corpo da requisição e o id do usuário logado no momento.
      * @param cliente
      * @param idUsuarioLogado
      */
     @Transactional
     public void cadastrarCliente(ClienteRequestDTO cliente, Long idUsuarioLogado) {
         Cliente novoCliente = new Cliente();
-        Usuario usuarioCliente = usuarioService.buscarUsarioPorId(idUsuarioLogado);
+        Usuario usuarioCliente = usuarioService.buscarUsuarioPorId(idUsuarioLogado);
         novoCliente.setNome(cliente.nome());
         novoCliente.setSobreNome(cliente.sobreNome());
         novoCliente.setUsuario(usuarioCliente);
@@ -53,7 +53,7 @@ public class ClienteService {
 
     @Transactional
     public void atualizarCliente(Long id, ClienteRequestAtualizacaoDTO cliente) {
-        Usuario usuarioCliente = usuarioService.buscarUsarioPorId(id);
+        Usuario usuarioCliente = usuarioService.buscarUsuarioPorId(id);
 
         if(!usuarioCliente.isAtivo()) {
             throw new ExcecaoUsuarioInativo("Usuário " + usuarioCliente.getNomeUsuario() + " Não" +
