@@ -22,19 +22,27 @@ public class EmailService {
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void cadastrarEmail(String email, Usuario usuario) {
+        try {
+            Email emailCriado = salvarEmail(email, usuario);
+            applicationEventPublisher.publishEvent(new EventoEmailCriado("Email Criado Com Sucesso!", emailCriado.getUsuario().getId()));
+        } catch (Exception e) {
+            throw new ErroExcecao("Erro Interno Servidor: ", e.getMessage());
+        }
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void cadastrarEmailDoSeed(String email, Usuario usuario) {
+        salvarEmail(email, usuario);
+    }
+
+    private Email salvarEmail(String email, Usuario usuario) {
         Email novoEmail = new Email();
 
         novoEmail.setEmail(email);
         novoEmail.setStatusAtivo(true);
         novoEmail.setUsuario(usuario);
 
-        try {
-           Email emailCriado = emailRepository.save(novoEmail);
-            applicationEventPublisher.publishEvent(new EventoEmailCriado("Email Criado Com Sucesso!", emailCriado.getUsuario().getId()));
-        } catch (Exception e) {
-            throw new ErroExcecao("Erro Interno Servidor: ", e.getMessage());
-        }
-
+        return emailRepository.save(novoEmail);
     }
 
     public boolean verificarEmailExistente(String email) {

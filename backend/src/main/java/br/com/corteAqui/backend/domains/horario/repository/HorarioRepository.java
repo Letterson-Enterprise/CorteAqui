@@ -4,7 +4,6 @@ import br.com.corteAqui.backend.domains.horario.model.Horario;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import br.com.corteAqui.backend.domains.horario.enums.StatusHorario;
-import br.com.corteAqui.backend.domains.agendamento.enums.StatusAgendamento;
 
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -36,19 +35,12 @@ public interface HorarioRepository extends JpaRepository<Horario, Long> {
           and h.statusHorario = :statusDisponivel
           and (h.dataHorario > :hoje
                or (h.dataHorario = :hoje and h.hora >= :horaAtual))
-          and not exists (
-              select 1
-              from Agendamento a
-              where a.horario.id = h.id
-                and a.statusAgendamento in :statusOcupados
-          )
         order by h.dataHorario, h.hora, h.id
         """)
 List<Horario> buscarDisponiveis(
         @Param("barbeiroId") Long barbeiroId,
         @Param("hoje") LocalDate hoje,
         @Param("horaAtual") LocalTime horaAtual,
-        @Param("statusDisponivel") StatusHorario statusDisponivel,
-        @Param("statusOcupados") List<StatusAgendamento> statusOcupados
+        @Param("statusDisponivel") StatusHorario statusDisponivel
 );
 }

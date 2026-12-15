@@ -138,17 +138,13 @@ public class SeedDadosIniciaisService {
 
         } else {
 
-            usuarioService.registrarUsuario(
+            u = usuarioService.registrarUsuarioDoSeed(
                     new UsuarioRequestDTO(
                             nomeUsuario,
                             email,
                             senhaCliente
                     )
             );
-
-            u = (Usuario) usuarioRepository
-                    .findByNomeUsuario(nomeUsuario)
-                    .orElseThrow();
 
             u.setAtivo(true);
 
@@ -278,7 +274,7 @@ public class SeedDadosIniciaisService {
 
         } else {
 
-            emailService.cadastrarEmail(email, usuario);
+            emailService.cadastrarEmailDoSeed(email, usuario);
         }
     }
 

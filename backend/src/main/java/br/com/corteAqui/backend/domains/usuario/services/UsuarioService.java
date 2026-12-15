@@ -75,6 +75,31 @@ public class UsuarioService {
     }
 
 
+    @Transactional
+    public Usuario registrarUsuarioDoSeed(UsuarioRequestDTO usuario) {
+        Usuario novoUsuario = new Usuario();
+        novoUsuario.setNomeUsuario(usuario.nomeUsuario());
+        novoUsuario.setSenha(passwordEncoder.encode(usuario.senha()));
+        Papel papelUsuario = papelService.encontrarPapel(PapeisUsuario.CLIENTE.getValor());
+        novoUsuario.setPapel(papelUsuario);
+        novoUsuario.setAtivo(false);
+        boolean usuarioExiste = usuarioRepository.existsByNomeUsuario(novoUsuario.getNomeUsuario());
+        boolean emailExiste = emailService.verificarEmailExistente(usuario.email());
+
+        if (usuarioExiste || emailExiste) {
+            throw new ExecaoInformacoesDuplicadas(
+                    "Já existe um usuário com este nome de usuário ou email!",
+                    "ERROR: Informações duplicadas."
+            );
+        }
+
+        try {
+            return usuarioRepository.save(novoUsuario);
+        } catch (RuntimeException e) {
+            throw new ErroExcecao("Erro Durante a execução: ", e.getMessage());
+        }
+    }
+
     /**
      * @Author: Jefferson Matheus
      * @Description: Esse metodo é responsavel por cadastrar um usuario.

@@ -12,8 +12,8 @@ import br.com.corteAqui.backend.domains.agendamento.repository.AgendamentoReposi
 import br.com.corteAqui.backend.domains.horario.repository.HorarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import br.com.corteAqui.backend.domains.agendamento.enums.StatusAgendamento;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
@@ -89,8 +89,7 @@ public class HorarioService {
                     barbeiro.getId(),
                     LocalDate.now(),
                     LocalTime.now().truncatedTo(ChronoUnit.MINUTES),
-                    StatusHorario.DISPONIVEL,
-                    List.of(StatusAgendamento.AGENDADO, StatusAgendamento.CONCLUIDO)
+                    StatusHorario.DISPONIVEL
         )
             .stream()
             .map(this::converterParaDTO)
@@ -130,26 +129,37 @@ public class HorarioService {
             throw new ExcecaoHoraInvalida("A hora não pode ser anterior a atual!", "ERROR: Hora inválida.");
         }
 
-        boolean possuiAgendamento = agendamentoRepository.existsByHorarioId(horarioId);
+        if (agendamentoRepository.existsByHorarioId(horarioId)) {
+            throw new ExcecaoStatusAgendamento(
+                    "Não é possível editar um horário que já possui agendamento.",
+                    "ERROR: Horário com agendamento."
+            );
+        }
 
         horario.setDataHorario(dataFinal);
         horario.setHora(horaFinal);
 
         horarioRepository.save(horario);
-
-        if (possuiAgendamento) {
-            System.out.println("Horário alterado com sucesso. O cliente deverá ser notificado para decidir se deseja manter ou cancelar o agendamento.");
-        }
     }
 
     public void excluir(Long horarioId, Long idUsuarioLogado) {
         Horario horario = buscarPorId(horarioId, idUsuarioLogado);
 
         if (agendamentoRepository.existsByHorarioId(horarioId)) {
-            System.out.println("Horário removido. O cliente deverá ser notificado para escolher outro horário.");
+            throw new ExcecaoStatusAgendamento(
+                    "Não é possível excluir um horário que já possui agendamento.",
+                    "ERROR: Horário com agendamento."
+            );
         }
 
-        horarioRepository.delete(horario);
+        horario.setStatusHorario(StatusHorario.REMOVIDO);
+        horarioRepository.save(horario);
+    }
+
+    @Transactional
+    public void atualizarStatus(Horario horario, StatusHorario statusHorario) {
+        horario.setStatusHorario(statusHorario);
+        horarioRepository.save(horario);
     }
 
     private Horario buscarPorId(Long horarioId, Long idUsuarioLogado) {

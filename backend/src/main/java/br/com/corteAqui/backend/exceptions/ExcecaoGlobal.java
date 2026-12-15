@@ -99,4 +99,18 @@ public class ExcecaoGlobal {
         corpo.put(excecao.getMensagem(), excecao.getTipo());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(corpo);
     }
+
+    @ExceptionHandler(ExcecaoStatusAgendamento.class)
+    public ResponseEntity<Map<String, String>> statusAgendamentoInvalido(ExcecaoStatusAgendamento excecao) {
+        Map<String, String> corpo = new HashMap<>();
+        corpo.put(excecao.getMensagem(), excecao.getTipo());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(corpo);
+    }
+
+    @ExceptionHandler(ExecaoNaoAutorizado.class)
+    public ResponseEntity<Map<String, String>> naoAutorizado(ExecaoNaoAutorizado excecao) {
+        Map<String, String> corpo = new HashMap<>();
+        corpo.put(excecao.getMensagem(), excecao.getTipo());
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(corpo);
+    }
 }

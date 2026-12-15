@@ -7,6 +7,8 @@ import br.com.corteAqui.backend.domains.servico.model.Servicos;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "tb_agendamentos", schema = "gerencia")
 @AllArgsConstructor
@@ -33,5 +35,10 @@ public class Agendamento {
     @ManyToOne
     @JoinColumn(name = "idCliente", nullable = false)
     private Cliente cliente;
+
+    @Column(nullable = false)
+    private LocalDateTime dataCriacao;
+
+    private LocalDateTime dataConclusao;
 
 }
