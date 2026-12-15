@@ -31,7 +31,7 @@ public class AgendamentoService {
     private HorarioService horarioService;
 
 
-    public void realizarAgendament(AgendamentoRequestDTO corpoAgendamento, Long idClienteLogado, Long idHorario) {
+    public void realizarAgendamento(AgendamentoRequestDTO corpoAgendamento, Long idClienteLogado, Long idHorario) {
         Agendamento agendamento = new Agendamento();
 
         Cliente clienteLogado = clienteService.buscarClientePorUsuarioLogado(idClienteLogado);

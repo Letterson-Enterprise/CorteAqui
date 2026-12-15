@@ -226,7 +226,7 @@ Content-Type: application/json
 }
 
 
-# =====================================================================
+### =====================================================================
 # AUXILIAR - categorias e serviços (pré-requisito da HU05)
 # As rotas /categorias/** e /servicos/** exigem papel BARBEIRO
 # (SecurityConfig). O data.sql já cria Cabelo (id 1), Barba e Sobrancelha,
@@ -381,7 +381,7 @@ Content-Type: application/json
 }
 
 
-# =====================================================================
+### =====================================================================
 # HU03 - Visualização da agenda do barbeiro
 # Como barbeiro, quero visualizar todos os horários da minha agenda e os
 # agendamentos realizados pelos clientes.
@@ -574,7 +574,7 @@ Content-Type: application/json
 }
 
 
-# =====================================================================
+### =====================================================================
 # HU05 - Consulta de horários disponíveis e agendamento
 # Como cliente, quero visualizar os horários disponíveis de um barbeiro e
 # realizar um agendamento para receber o serviço escolhido.
@@ -716,7 +716,7 @@ Content-Type: application/json
 }
 
 
-# =====================================================================
+### =====================================================================
 # HU04 - Conclusão de agendamento
 # Como barbeiro, quero concluir um agendamento para finalizar o atendimento.
 #

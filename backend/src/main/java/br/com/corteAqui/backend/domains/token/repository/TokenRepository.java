@@ -11,5 +11,7 @@ import java.util.Optional;
 public interface TokenRepository extends JpaRepository<Token, Long> {
 
     @Query("SELECT t.token FROM Token t WHERE t.usuario.id = ?1 and t.ativo = true")
-    Optional<String> encontrarToken(Long idUsuaraio);
+    Optional<String> encontrarToken(Long idUsuario);
+
+    Optional<Token> findByToken(String token);
 }

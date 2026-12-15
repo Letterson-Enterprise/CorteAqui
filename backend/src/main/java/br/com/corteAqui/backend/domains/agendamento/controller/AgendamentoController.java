@@ -16,7 +16,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@Tag(name = "Agendamentos", description = "Controllador resposavel por receber requisições para a gendamentos")
+@Tag(name = "Agendamentos", description = "Controlador responsável por receber requisições para agendamentos.")
 @SecurityRequirement(name = "bearer")
 @RequestMapping("/agendamentos")
 public class AgendamentoController {
@@ -33,7 +33,7 @@ public class AgendamentoController {
             @ApiResponse(responseCode = "400", description = "Requisições invalidas!")
     })
     public ResponseEntity<String> fazerAgendamento(@PathVariable Long idHorario, @AuthenticationPrincipal Usuario usuario, @Valid @RequestBody AgendamentoRequestDTO corpoRequisicao) {
-        agendamentoService.realizarAgendament(corpoRequisicao, usuario.getId(), idHorario);
+        agendamentoService.realizarAgendamento(corpoRequisicao, usuario.getId(), idHorario);
         return ResponseEntity.status(HttpStatus.CREATED).body("Agendamento marcado com sucesso!");
     }
 }
