@@ -208,7 +208,7 @@ class SeedDadosIniciaisServiceTest {
         // change first two statuses
         var h0 = hs.get(0);
         var h1 = hs.get(1);
-        h0.setStatusHorario(br.com.corteAqui.backend.domains.horario.enums.StatusHorario.OCUPADO);
+        h0.setStatusHorario(br.com.corteAqui.backend.domains.horario.enums.StatusHorario.AGENDADO);
         h1.setStatusHorario(br.com.corteAqui.backend.domains.horario.enums.StatusHorario.REMOVIDO);
         horarioRepository.save(h0);
         horarioRepository.save(h1);

@@ -5,6 +5,7 @@ import br.com.corteAqui.backend.domains.barbeiro.services.BarbeiroService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,7 +25,7 @@ public class BarbeiroController {
     @PostMapping
     @Operation(summary = "Cadastrar barbeiro", description = "Cadastra-se um novo barbeiro que não esteja salvo no sistema.")
     @ApiResponse(responseCode = "201")
-    public ResponseEntity<String> cadastrarBarbeiro(@RequestBody BarbeiroRequestDTO corpoNovoBarbeiro) {
+    public ResponseEntity<String> cadastrarBarbeiro(@RequestBody @Valid BarbeiroRequestDTO corpoNovoBarbeiro) {
         barbeiroService.cadastrarBarbeiro(corpoNovoBarbeiro);
         return ResponseEntity.status(HttpStatus.CREATED).body("Usuário Criado com sucesso");
     }

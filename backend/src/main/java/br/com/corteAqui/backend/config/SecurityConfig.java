@@ -45,7 +45,7 @@ public class SecurityConfig {
                                 .requestMatchers(HttpMethod.GET, "/clientes/barbeiros/*/horarios-disponiveis")
                                         .hasAuthority("CLIENTE")
                                 .requestMatchers("/clientes/**").hasAuthority("CLIENTE")
-                                .requestMatchers(HttpMethod.POST, "/barbeiro").permitAll()
+                                .requestMatchers(HttpMethod.POST, "/barbeiro").hasAuthority("ADMIN")
                                 .requestMatchers("/categorias/**").hasAuthority("BARBEIRO")
                                 .requestMatchers("/servicos/**").hasAuthority("BARBEIRO")
                                 .requestMatchers("/horarios/**").hasAuthority("BARBEIRO")
